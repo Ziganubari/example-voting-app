@@ -1,7 +1,12 @@
 FROM node:26.13.1-alpine3.24 AS base 
 
-# add curl for healthcheck
-RUN apk add --no-cache curl tini
+RUN set -e; \
+    for i in 1 2 3; do \
+      apk upgrade --no-cache && apk add --no-cache curl tini && exit 0; \
+      echo "apk failed, attempt $i"; sleep 5; \
+    done; \
+    exit 1  
+
 
 WORKDIR /usr/local/app
 
