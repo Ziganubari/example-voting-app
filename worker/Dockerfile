@@ -23,8 +23,8 @@ RUN dotnet publish -c release -o /app -a $TARGETARCH --self-contained false --no
 
 # app image
 FROM mcr.microsoft.com/dotnet/runtime:10.0-alpine3.24
-# unprivileged user for running the application
-RUN addgroup -g 10002 -S worker && \
+RUN apk upgrade --no-cache && \
+    addgroup -g 10002 -S worker && \
     adduser -u 10002 -S -G worker -H -s /sbin/nologin worker
 
 WORKDIR /app

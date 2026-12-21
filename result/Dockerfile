@@ -25,6 +25,7 @@ FROM base AS final
 ENV NODE_ENV=production
 ENV PORT=8080
 COPY --chown=node:node . .
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 USER node
 EXPOSE 8080
 CMD ["node", "server.js"]

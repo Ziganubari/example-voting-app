@@ -1,12 +1,8 @@
 # base defines a base stage that uses the official python runtime base image
 FROM python:3.14.10-alpine3.24 AS base
-
-# Add curl for healthcheck
-RUN apk add --no-cache curl
-
-
-# unpriviliged user for running the application
-RUN addgroup -S -g 10001 app && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache curl && \
+    addgroup -S -g 10001 app && \
     adduser -S -u 10001 -G app -H -s /sbin/nologin app
 
 
@@ -26,7 +22,7 @@ CMD ["python", "app.py"]
 
 # final defines the stage that will bundle the application for production
 FROM base AS final
-RUN pip uninstall -y wheel setuptools
+RUN pip uninstall -y pip setuptools wheel 
 
 
 # Copy our code from the current folder to the working directory inside the container
