@@ -1,0 +1,25 @@
+vote:
+  image: dockersamples/examplevotingapp_vote
+  tag: latest
+  serviceType: LoadBalancer
+  port: 8080
+
+result:
+  image: dockersamples/examplevotingapp_result
+  tag: latest
+  serviceType: LoadBalancer
+  port: 8081
+
+worker:
+  image: dockersamples/examplevotingapp_worker
+  tag: latest
+
+redis:
+  image: redis:alpine
+  serviceType: ClusterIP
+  port: 6379
+
+db:
+  image: postgres:15-alpine
+  serviceType: ClusterIP
+  port: 5432

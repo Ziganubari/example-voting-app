@@ -1,0 +1,6 @@
+apiVersion: v2
+name: voting-app
+description: Helm chart for the example-voting-app capstone deployment
+type: application
+version: 0.1.0
+appVersion: "latest"

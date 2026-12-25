@@ -1,52 +1,36 @@
 terraform {
   required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 4.0"
     }
   }
 }
 
-provider "aws" {
-  region = "us-east-1"
+provider "azurerm" {
+  features {}
 }
 
-data "aws_vpc" "default" {
-  default = true
+# A folder in Azure that holds your resources
+resource "azurerm_resource_group" "this" {
+  name     = "rg-voting"
+  location = "southafricanorth"
 }
 
-data "aws_subnets" "default" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
+# The Kubernetes cluster, with one node (4 CPUs, 16 GB)
+resource "azurerm_kubernetes_cluster" "this" {
+  name                = "aks-voting"
+  location            = azurerm_resource_group.this.location
+  resource_group_name = azurerm_resource_group.this.name
+  dns_prefix          = "aks-voting"
+
+  default_node_pool {
+    name       = "system"
+    node_count = 1
+    vm_size    = "Standard_D4s_v5"
   }
 
-  filter {
-    name  = "availability-zone"
-    values = ["us-east-1a", "us-east-1b", "us-east-1c"]
-
-  }
-}
-
-
-module "eks" {
-  source  = "terraform-aws-modules/eks/aws"
-  version = "~> 20.0"
-
-  cluster_name = "demo-eks"
-
-  vpc_id     = data.aws_vpc.default.id
-  subnet_ids = data.aws_subnets.default.ids
-
-  cluster_endpoint_public_access           = true
-  enable_cluster_creator_admin_permissions = true
-
-  eks_managed_node_groups = {
-    default = {
-      instance_types = ["t3.small"]
-      min_size       = 1
-      max_size       = 3
-      desired_size   = 2
-    }
+  identity {
+    type = "SystemAssigned"
   }
 }
