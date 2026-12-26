@@ -1,65 +1,40 @@
-# Example Voting App
+# Capstone 1: Ship It
 
-A simple distributed application running across multiple Docker containers.
-
-## Getting started
-
-Download [Docker Desktop](https://www.docker.com/products/docker-desktop) for Mac or Windows. [Docker Compose](https://docs.docker.com/compose) will be automatically installed. On Linux, make sure you have the latest version of [Compose](https://docs.docker.com/compose/install/).
-
-This solution uses Python, Node.js, .NET, with Redis for messaging and Postgres for storage.
-
-Run in this directory to build and run the app:
-
-```shell
-docker compose up
-```
-
-The `vote` app will be running at [http://localhost:8080](http://localhost:8080), and the `results` will be at [http://localhost:8081](http://localhost:8081).
-
-Alternately, if you want to run it on a [Docker Swarm](https://docs.docker.com/engine/swarm/), first make sure you have a swarm. If you don't, run:
-
-```shell
-docker swarm init
-```
-
-Once you have your swarm, in this directory run:
-
-```shell
-docker stack deploy --compose-file docker-stack.yml vote
-```
-
-## Run the app in Kubernetes
-
-The folder k8s-specifications contains the YAML specifications of the Voting App's services.
-
-Run the following command to create the deployments and services. Note it will create these resources in your current namespace (`default` if you haven't changed it.)
-
-```shell
-kubectl create -f k8s-specifications/
-```
-
-The `vote` web app is then available on port 31000 on each host of the cluster, the `result` web app is available on port 31001.
-
-To remove them, run:
-
-```shell
-kubectl delete -f k8s-specifications/
-```
+Fork of the Docker example-voting-app. I containerized it safely, built a CI pipeline that
+scans and publishes images, made an AKS cluster with Terraform, deployed with Helm and showed a rollback.
 
 ## Architecture
 
-![Architecture diagram](architecture.excalidraw.png)
+```mermaid
+flowchart LR
+A[Push] --> B[GitHub Actions: build]
+B --> C[Trivy Scan]
+C --> D[GHCR image tagged with commit SHA]
+T[Terraform] --> K[AKS cluster]
+H[Helm chart] --> K
+D -.-> H
+U[User] --> V[vote]
+V --> R[(redis)] --> W[worker] --> P[(postgres)] 
+P --> S[result]
+```
 
-* A front-end web app in [Python](/vote) which lets you vote between two options
-* A [Redis](https://hub.docker.com/_/redis/) which collects new votes
-* A [.NET](/worker/) worker which consumes votes and stores them in…
-* A [Postgres](https://hub.docker.com/_/postgres/) database backed by a Docker volume
-* A [Node.js](/result) web app which shows the results of the voting in real time
+## Base images
 
-## Notes
+|Service | Former base image | Current base image |
+|------- | ----------------- | ------------------ |
+| vote   | python:3.11-slim | python:3.14.10-alpine3.24 |
+| result | node:18-slim | node:26.13.1-alpine3.24 |
+| worker | dotnet sdk 7.0 and runtime 7.0 | dotnet 10.0 sdk and runtime, alpine3.24 |
+| db | postgres:15-alpine | postgress:17.2-alpine |
+| redis | redis alpine | redis:7.4.1-alpine |
 
-The voting application only accepts one vote per client browser. It does not register additional votes if a vote has already been submitted from a client.
+Also: mukti-satge builds, non-root users with explict UID/GID (vote 10001, worker 10002, result node), 
+pip and npm removed from final images.
 
-This isn't an example of a properly architected perfectly designed distributed app... it's just a simple
-example of the various types of pieces and languages you might see (queues, persistent data, etc), and how to
-deal with them in Docker at a basic level.
+- Pipeline: `.github/workflows/ci.yml` build vote, result and worker, scans with Trivy, pushes to GHCR.
+- Terraform: `terraform/main.tf` creates rg-voting and the AKS cluster aks-voting. No keys in code.
+login is `az login` plus the ARM_SUBCRIPTION_ID variable
+-Helm: `helm/voting-app` is the chart. Commands: `helm upgrade --install voting-app ./helm/voting-app -f ./helm/voting-app/values.yaml`, then `helm rollback voting-app 1`
+
+## Status
+Images are build, scanned and the published by the pipline. The Helm deploy is still run by hand. 
